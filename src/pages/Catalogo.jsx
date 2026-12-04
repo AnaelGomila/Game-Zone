@@ -7,43 +7,18 @@ import TarjetaJuego from '../components/TarjetaJuego';
 import '../styles/catalogo.css';
 import '../styles/cargando.css';
 
-/*
-  Catalogo — Parte 7: filtros nuevos (orden + categoría) y búsqueda movida
-  a la URL.
-  ---------------------------------------------------------------------------
-  Cambio de fondo respecto a la Parte 5: el buscador propio de esta
-  pantalla desapareció (ahora es global, vive en <BarraSuperior>). Todo el
-  estado de "qué se está mostrando" pasó a vivir en los query params de la
-  URL (?busqueda=&orden=&genero=&pagina=) en vez de en useState local. Dos
-  ventajas: la barra superior y esta pantalla quedan sincronizadas sin
-  tener que pasarse props ni usar otro Context, y la URL queda
-  compartible/recargable con los mismos filtros aplicados.
 
-  orden: 'popular' (default) | 'rating' — desplegable "Ordenar por", el
-  único filtro que sigue viviendo acá adentro.
+const ORDEN_POR_RATING_HABILITADO = false;
 
-  genero: id de género de RAWG, o '' para "Todas" — este filtro se sacó
-  del desplegable local (que existía desde la Parte 7) y ahora vive en
-  la Sidebar (aparece solo en /catalogo y /favoritos, ver Sidebar.jsx).
-  Catalogo.jsx sigue leyendo el mismo query param "genero" de la URL, sin
-  ningún cambio en la lógica de pedido a RAWG — lo único que cambió es
-  quién escribe ese valor.
-
-  Parte 12: se agrega una sección "Agregados por la comunidad" debajo de
-  la grilla de RAWG, con los juegos aprobados que viven en la tabla
-  `sugerencias` (agregados por un admin, o sugerencias de usuario ya
-  aprobadas). Es intencionalmente independiente de la paginación/orden/
-  categoría de RAWG — se pide una sola vez, aparte, y no se mezcla con
-  esos resultados. Los filtros "Ordenar por" y "Categoría" son conceptos
-  específicos de la API de RAWG (ordering, id de género de RAWG) y no se
-  aplican acá; el único filtro que si se comparte es la búsqueda global
-  de la barra superior, comparando el texto contra el nombre del juego.
-*/
 function Catalogo() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const busqueda = searchParams.get('busqueda') || '';
-  const orden = searchParams.get('orden') || 'popular';
+  
+  const orden =
+    ORDEN_POR_RATING_HABILITADO && searchParams.get('orden') === 'rating'
+      ? 'rating'
+      : 'popular';
   const generoId = searchParams.get('genero') || '';
   const pagina = Number(searchParams.get('pagina')) || 1;
 
@@ -56,10 +31,6 @@ function Catalogo() {
   const [juegosComunidad, setJuegosComunidad] = useState([]);
   const [cargandoComunidad, setCargandoComunidad] = useState(true);
 
-  // Se pide una sola vez (no depende de pagina/orden/genero, esos son
-  // conceptos de RAWG); si hay una búsqueda activa, se filtra en el
-  // cliente por nombre — no vale la pena un pedido aparte a Supabase por
-  // cada letra tipeada, dado que en la práctica va a ser una lista corta.
   useEffect(() => {
     obtenerJuegosLocalesPublicos()
       .then((resultado) => setJuegosComunidad(resultado))
@@ -99,9 +70,7 @@ function Catalogo() {
     } else {
       nuevos.delete(clave);
     }
-    // Cualquier cambio de filtro vuelve a la página 1 (si estabas en la
-    // página 4 del catálogo general y cambiás a "Mejor calificados", tiene
-    // que arrancar desde la 1 de esos resultados, no seguir en la 4).
+  
     if (clave !== 'pagina') {
       nuevos.delete('pagina');
     }
@@ -130,15 +99,17 @@ function Catalogo() {
     <div className="catalogo">
       <h1>Catálogo de juegos</h1>
 
-      <div className="catalogo-filtros">
-        <label>
-          Ordenar por
-          <select value={orden} onChange={(evento) => actualizarParametro('orden', evento.target.value)}>
-            <option value="popular">Más popular</option>
-            <option value="rating">Mejor calificados</option>
-          </select>
-        </label>
-      </div>
+      {ORDEN_POR_RATING_HABILITADO && (
+        <div className="catalogo-filtros">
+          <label>
+            Ordenar por
+            <select value={orden} onChange={(evento) => actualizarParametro('orden', evento.target.value)}>
+              <option value="popular">Más popular</option>
+              <option value="rating">Mejor calificados</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       {busqueda && !cargando && !error && (
         <p className="catalogo-resultado-busqueda">
