@@ -10,36 +10,6 @@ import {
 import '../styles/adminTabla.css';
 import '../styles/cargando.css';
 
-/*
-  AdminUsuarios — deja de ser placeholder en la Parte 6, extendido en la
-  Parte 17.
-  -----------------------------------------------------------
-  Lista todos los usuarios (nombre + rol) y permite promover a admin o
-  degradar a usuario con un botón por fila. Ver servicioUsuarios.js sobre
-  por qué no se muestra el email.
-
-  Protección contra "sacarse el propio admin sin querer": el botón de
-  cambiar rol se deshabilita en la propia fila del admin que está
-  logueado, para no dejarlo sin acceso al panel sin querer (si de verdad
-  hace falta bajar a un admin, que lo haga otro admin).
-
-  Parte 17: se agrega una columna "Título" — un texto cosmético (ej:
-  "Moderador", "Beta Tester") que un admin le puede poner a cualquier
-  usuario, distinto de `rol` (que sí controla permisos). Se ve en el
-  perfil de esa persona. Solo se puede editar desde acá — está reforzado
-  por el trigger evitar_cambio_titulo_admin_no_admin (Parte 17), que
-  revierte cualquier intento de cambiarlo desde una cuenta que no sea
-  admin.
-
-  Baja lógica de usuarios (ajuste posterior): se agrega la columna
-  "Estado" con un botón para deshabilitar/habilitar — cierra el ABM de
-  usuarios (antes solo había alta y modificación, no baja). Un usuario
-  deshabilitado no puede terminar de loguearse (ver el chequeo en
-  ContextoAuth), y no se borra nada de la base — es una bandera, no un
-  DELETE, así que se puede revertir en cualquier momento. Mismo criterio
-  de protección que el botón de rol: no se puede deshabilitar la propia
-  cuenta, para no dejarse afuera del panel sin querer.
-*/
 function AdminUsuarios() {
   const { usuario } = useAuth();
   const { mostrarAlerta } = useAlerta();
@@ -153,12 +123,14 @@ function AdminUsuarios() {
           <tbody>
             {usuarios.map((fila) => {
               const esUsuarioActual = fila.id === usuario?.id;
+              const bloqueadoPorProteccion = fila.protegido && !esUsuarioActual;
               const valorTitulo = titulosEditados[fila.id] ?? fila.titulo_admin ?? '';
               return (
                 <tr key={fila.id}>
                   <td>
                     {fila.nombre || '—'}
                     {esUsuarioActual && ' (vos)'}
+                    {fila.protegido && ' 🔒'}
                   </td>
                   <td>{fila.rol}</td>
                   <td>
@@ -167,6 +139,7 @@ function AdminUsuarios() {
                         type="text"
                         value={valorTitulo}
                         placeholder="Sin título"
+                        disabled={bloqueadoPorProteccion}
                         onChange={(evento) =>
                           setTitulosEditados((actuales) => ({
                             ...actuales,
@@ -176,7 +149,7 @@ function AdminUsuarios() {
                       />
                       <button
                         type="button"
-                        disabled={guardandoTituloId === fila.id}
+                        disabled={guardandoTituloId === fila.id || bloqueadoPorProteccion}
                         onClick={() => manejarGuardarTitulo(fila)}
                       >
                         {guardandoTituloId === fila.id ? 'Guardando...' : 'Guardar'}
@@ -195,12 +168,14 @@ function AdminUsuarios() {
                   <td>
                     <button
                       type="button"
-                      disabled={esUsuarioActual || actualizandoId === fila.id}
+                      disabled={esUsuarioActual || fila.protegido || actualizandoId === fila.id}
                       onClick={() => manejarCambiarRol(fila)}
                       title={
-                        esUsuarioActual
-                          ? 'No podés cambiar tu propio rol'
-                          : undefined
+                        fila.protegido
+                          ? 'Admin protegido: no se puede modificar'
+                          : esUsuarioActual
+                            ? 'No podés cambiar tu propio rol'
+                            : undefined
                       }
                     >
                       {fila.rol === 'admin' ? 'Bajar a usuario' : 'Subir a admin'}
@@ -208,12 +183,14 @@ function AdminUsuarios() {
                     <button
                       type="button"
                       className="admin-tabla-boton-estado"
-                      disabled={esUsuarioActual || actualizandoId === fila.id}
+                      disabled={esUsuarioActual || fila.protegido || actualizandoId === fila.id}
                       onClick={() => manejarCambiarEstado(fila)}
                       title={
-                        esUsuarioActual
-                          ? 'No podés deshabilitar tu propia cuenta'
-                          : undefined
+                        fila.protegido
+                          ? 'Admin protegido: no se puede modificar'
+                          : esUsuarioActual
+                            ? 'No podés deshabilitar tu propia cuenta'
+                            : undefined
                       }
                     >
                       {fila.activo ? 'Deshabilitar' : 'Habilitar'}
