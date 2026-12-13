@@ -9,14 +9,12 @@
   color: var(--color-texto);
   font-family: var(--fuente-base);
   transition: transform 0.15s ease, border-color 0.15s ease;
-  position: relative; /* ancla el panel de hover, que se posiciona absolute */
+  position: relative;
 }
 
 .tarjeta-juego:hover {
   transform: translateY(-3px);
   border-color: var(--color-primario);
-  /* Parte 10: glow sutil con el color de marca al pasar el cursor, para
-     que la tarjeta "resalte" más que con un simple cambio de borde. */
   box-shadow: 0 0 0 1px var(--color-primario), 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
@@ -37,13 +35,6 @@
   font-size: 0.8rem;
 }
 
-/* Parte 7: panel de hover con datos extra, cubre la zona de la imagen.
-   Parte 10: el rgb(23, 24, 28, ...) es el mismo valor que --color-fondo
-   en formato rgb — va hardcodeado (no con var()) porque necesita el
-   canal alfa (0.92) para la transparencia, y las variables CSS no traen
-   los componentes separados para combinarlos así. Si se vuelve a
-   cambiar --color-fondo en variables.css, este valor también hay que
-   actualizarlo a mano. */
 .tarjeta-juego-hover {
   position: absolute;
   top: 0;
@@ -99,7 +90,6 @@
   color: var(--color-secundario) !important;
 }
 
-/* Contenedor cuando se pasa el prop `pie` (usado en Favoritos, Parte 6). */
 .tarjeta-juego-con-pie {
   display: flex;
   flex-direction: column;
@@ -110,6 +100,7 @@
 }
 
 .tarjeta-juego-con-pie .tarjeta-juego {
+  flex: 1;
   border: none;
   border-radius: 0;
 }

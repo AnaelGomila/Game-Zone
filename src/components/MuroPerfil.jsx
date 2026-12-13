@@ -12,29 +12,6 @@ import './MuroPerfil.css';
 const LARGO_MAXIMO_MENSAJE = 500;
 const MAXIMO_VISIBLE = 5;
 
-/*
-  MuroPerfil — nuevo en la Parte 18.
-  --------------------------------------
-  La "Parte B" que había quedado pendiente desde la Parte 14: en vez de
-  un muro general de cualquier tema, terminó siendo un muro POR PERFIL
-  — mismo patrón de tabla que ComentariosJuego (nombre_autor completado
-  por un trigger, sin edición, 500 caracteres tope reforzados en la
-  base), pero "atado" a un usuario en vez de a un juego.
-
-  Moderación: quién puede borrar un mensaje se decide en la base
-  (sql/parte-18-muro-perfil.sql) — acá `puedeEliminar` solo repite la
-  misma regla para no mostrar un botón que la RLS igual iba a rechazar:
-    - el propio autor siempre puede borrar lo suyo.
-    - cualquier admin puede borrar cualquier mensaje.
-    - el dueño del perfil puede borrar mensajes de su pared, salvo los
-      que dejó un admin (a menos que el dueño sea admin también, ya
-      cubierto por la condición anterior).
-
-  "Desplegable" si hay muchos: se piden todos de una (no vale la pena
-  paginar un muro de perfil), pero solo se muestran los primeros 5 hasta
-  que se aprieta "Ver más mensajes" — no hace falta ningún pedido nuevo
-  al expandir, ya están todos en memoria.
-*/
 function MuroPerfil({ perfilId }) {
   const { usuario, esAdmin } = useAuth();
   const { mostrarAlerta } = useAlerta();
@@ -131,7 +108,7 @@ function MuroPerfil({ perfilId }) {
                 </span>
               </div>
 
-              <p className="mensaje-perfil-contenido">{mensaje.contenido}</p>
+              <p className="mensaje-perfil-contenido" translate="no">{mensaje.contenido}</p>
 
               {puedeEliminar && (
                 <button
